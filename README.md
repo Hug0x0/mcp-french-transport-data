@@ -13,6 +13,14 @@ Run the MCP and call `french_transport_data_get_sources` first to inspect source
 
 ## Install
 
+Requires Node.js 20+.
+
+```bash
+claude mcp add french-transport-data -- npx -y mcp-french-transport-data
+```
+
+From source:
+
 ```bash
 npm install
 npm run build
@@ -27,7 +35,7 @@ npm run dev
   "mcpServers": {
     "french-transport-data": {
       "command": "npx",
-      "args": ["mcp-french-transport-data"]
+      "args": ["-y", "mcp-french-transport-data"]
     }
   }
 }

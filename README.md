@@ -2,14 +2,21 @@
 
 MCP server for transport.data.gouv.fr: datasets, GTFS resources, regions, networks, and data-quality discovery.
 
+## What you can ask
+
+- "Which buses stop near the station in Annecy?"
+- "When is the next bus from this stop, and tomorrow at 8 am?"
+
 ## Tools
 
-Run the MCP and call `french_transport_data_get_sources` first to inspect source coverage. This server also exposes domain-specific tools for the topic described above.
+| Tool | What it does |
+|---|---|
+| `french_transport_data_stops_nearby` | Stops around an address, with their network |
+| `french_transport_data_stop_timetable` | Planned departures of a stop on a given day |
+| `french_transport_data_search_datasets`, `french_transport_data_get_dataset`, `french_transport_data_list_dataset_resources` | GTFS, NeTEx and SIRI datasets of transport.data.gouv.fr |
+| `french_transport_data_search_data_gouv` | Mobility datasets on data.gouv.fr |
 
-- `french_transport_data_search_datasets`
-- `french_transport_data_get_dataset`
-- `french_transport_data_list_dataset_resources`
-- `french_transport_data_search_data_gouv`
+No API key is needed. Times are planned times, without delays. The first request for a network downloads its timetable, which can take a minute; files over 80 MB are refused.
 
 ## Install
 
@@ -47,6 +54,7 @@ npm run dev
 - transport.data.gouv.fr API docs: https://doc.transport.data.gouv.fr/outils/outils-disponibles-sur-le-pan/api
 - transport API Swagger: https://transport.data.gouv.fr/swaggerui
 - National stops dataset: https://transport.data.gouv.fr/datasets/arrets-de-transport-en-france
+- Géoplateforme geocoding: https://data.geopf.fr/geocodage/
 
 ## Publishing
 

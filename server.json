@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Hug0x0/mcp-french-transport-data",
   "title": "French Transport Data",
-  "description": "French transport open data: GTFS feeds and datasets from transport.data.gouv.fr.",
+  "description": "French public transport: stops near an address, planned departures and GTFS datasets.",
   "repository": {
     "url": "https://github.com/Hug0x0/mcp-french-transport-data",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "mcp-french-transport-data",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       }

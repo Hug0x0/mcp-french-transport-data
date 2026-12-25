@@ -5,7 +5,7 @@
   "mcpServers": {
     "french-transport-data": {
       "command": "npx",
-      "args": ["mcp-french-transport-data"]
+      "args": ["-y", "mcp-french-transport-data"]
     }
   }
 }

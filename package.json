@@ -1,8 +1,8 @@
 {
   "name": "mcp-french-transport-data",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mcpName": "io.github.Hug0x0/mcp-french-transport-data",
-  "description": "MCP server for transport.data.gouv.fr: datasets, GTFS resources, regions, networks, and data-quality discovery.",
+  "description": "French public transport: stops near an address, planned departures and GTFS datasets.",
   "type": "module",
   "bin": {
     "mcp-french-transport-data": "./dist/index.js"
@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "fflate": "^0.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

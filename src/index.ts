@@ -4,6 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { readFileSync } from 'node:fs';
+import { stopsNearby, stopTimetable } from './timetable.js';
 
 /** Version from package.json, which npm always ships next to dist/. */
 const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -273,6 +274,28 @@ server.tool('french_transport_data_search_data_gouv', 'Search data.gouv.fr for m
   page_size: z.number().int().min(1).max(50).default(10),
 }, async ({ query, page_size }) => {
   try { return jsonResult(await searchDataGouv(query, page_size)); } catch (error) { return errorResult(error instanceof Error ? error.message : 'Failed to search mobility datasets'); }
+});
+
+server.tool('french_transport_data_stops_nearby', 'Find public transport stops around an address, nearest first, with their network and the ids needed to read departures.', {
+  address: z.string().optional().describe('Street address or place name.'),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  radius_m: z.number().int().min(50).max(3000).default(500),
+  limit: z.number().int().min(1).max(50).default(15),
+}, async (search) => {
+  try { return jsonResult(await stopsNearby(search, fetchJson)); }
+  catch (error) { return errorResult(error instanceof Error ? error.message : 'Failed to find stops'); }
+});
+
+server.tool('french_transport_data_stop_timetable', 'List the planned departures of a stop on a given day: time, line and direction. Needs resource_id and stop_ids from french_transport_data_stops_nearby.', {
+  resource_id: z.number().int().positive(),
+  stop_ids: z.array(z.string().min(1)).min(1).max(30),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD. Default: today.'),
+  from_time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe('HH:MM. Default: now for today, otherwise the start of the day.'),
+  limit: z.number().int().min(1).max(100).default(20),
+}, async (request) => {
+  try { return jsonResult(await stopTimetable(request)); }
+  catch (error) { return errorResult(error instanceof Error ? error.message : 'Failed to read timetable'); }
 });
 
 

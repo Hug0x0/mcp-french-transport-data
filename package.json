@@ -1,6 +1,7 @@
 {
   "name": "mcp-french-transport-data",
   "version": "0.1.0",
+  "mcpName": "io.github.Hug0x0/mcp-french-transport-data",
   "description": "MCP server for transport.data.gouv.fr: datasets, GTFS resources, regions, networks, and data-quality discovery.",
   "type": "module",
   "bin": {

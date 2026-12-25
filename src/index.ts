@@ -3,6 +3,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { readFileSync } from 'node:fs';
+
+/** Version from package.json, which npm always ships next to dist/. */
+const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const REQUEST_TIMEOUT_MS = 45_000;
 
 const CONFIG = {
   "name": "mcp-french-transport-data",
@@ -64,24 +69,49 @@ function textFromHtml(html: string): string {
     .trim();
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
+async function fetchJson<T>(url: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: 'application/json,*/*',
-      'User-Agent': `${CONFIG.name}/0.1 (+https://github.com/Hug0x0/${CONFIG.name})`,
+      'User-Agent': `${CONFIG.name}/${VERSION} (+https://github.com/Hug0x0/${CONFIG.name})`,
     },
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} while fetching ${url}`);
   }
-  return response.json() as Promise<T>;
+  const body = await response.text();
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    // Some providers answer 200 with an HTML page during maintenance.
+    throw new Error(`${new URL(url).hostname} did not return JSON; the service may be under maintenance. Try again later.`);
+  }
+}
+
+/** The whole catalog is one slow download of several megabytes: share it between searches for an hour. */
+let catalog: { data: Promise<Array<Record<string, unknown>>>; expiresAt: number } | undefined;
+
+async function transportCatalog(): Promise<Array<Record<string, unknown>>> {
+  if (!catalog || catalog.expiresAt <= Date.now()) {
+    const data = fetchJson<Array<Record<string, unknown>>>('https://transport.data.gouv.fr/api/datasets', 300_000);
+    catalog = { data, expiresAt: Date.now() + 3_600_000 };
+    data.catch(() => { catalog = undefined; });
+  }
+  // Answer before common client timeouts; the download continues, so a later call finds it ready.
+  let timer: NodeJS.Timeout | undefined;
+  const waited = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('The transport.data.gouv.fr catalog is still downloading. Try again in a minute.')), REQUEST_TIMEOUT_MS);
+  });
+  try { return await Promise.race([catalog.data, waited]); } finally { clearTimeout(timer); }
 }
 
 async function fetchText(url: string): Promise<string> {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Accept: 'text/html,text/plain,application/xml,*/*',
-      'User-Agent': `${CONFIG.name}/0.1 (+https://github.com/Hug0x0/${CONFIG.name})`,
+      'User-Agent': `${CONFIG.name}/${VERSION} (+https://github.com/Hug0x0/${CONFIG.name})`,
     },
   });
   if (!response.ok) {
@@ -163,7 +193,7 @@ function summarizeTransportResource(resource: Record<string, unknown>) {
   };
 }
 
-const server = new McpServer({ name: CONFIG.name, version: '0.1.0' });
+const server = new McpServer({ name: CONFIG.name, version: VERSION });
 
 server.tool(
   `${CONFIG.prefix}_get_sources`,
@@ -202,7 +232,7 @@ server.tool('french_transport_data_search_datasets', 'Search transport.data.gouv
   limit: z.number().int().min(1).max(100).default(20),
 }, async ({ query, limit }) => {
   try {
-    const data = await fetchJson<Array<Record<string, unknown>>>('https://transport.data.gouv.fr/api/datasets');
+    const data = await transportCatalog();
     const normalized = query?.toLowerCase();
     return jsonResult({ query: query ?? 'all', datasets: data.filter((dataset) => !normalized || JSON.stringify(dataset).toLowerCase().includes(normalized)).slice(0, limit) });
   } catch (error) { return errorResult(error instanceof Error ? error.message : 'Failed to search transport datasets'); }
